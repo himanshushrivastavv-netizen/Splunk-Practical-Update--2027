@@ -1,0 +1,39 @@
+Splunk Practical 04: Successful vs Failed Logons (B4)
+
+1. Objective & Scope
+Objective: Compare Windows successful logon events (`EventCode=4624`) against failed logon attempts (`EventCode=4625`) on ingested security telemetry using Search Processing Language (SPL) to establish an authentication baseline and detect potential brute-force activity.
+Environment: Splunk Enterprise (Windows Local Instance)
+Target Sourcetype: `WinEventLog:Security` (Windows Security Event Telemetry)
+
+2. Practical Execution: Successful vs Failed Logons
+SPL Query Executed (Time-Series Comparison)
+index=* sourcetype="WinEventLog:Security" (EventCode=4624 OR EventCode=4625) earliest=0
+| eval Status=if(EventCode==4624, "Successful Logon (4624)", "Failed Logon (4625)")
+| timechart count by Status
+
+SPL Query Explanation
+index=* : Sabhi available Splunk indexes ko search target banata hai taaki jahan bhi security logs ingest hue hon, wo include ho sakein.
+
+sourcetype="WinEventLog:Security" : Sirf Windows Security event logs ko filter karta hai jahan authentication aur logon telemetry record hoti hai.
+
+(EventCode=4624 OR EventCode=4625) : Specific Windows Event IDs ko target karta hai jahan `4624` successful logon ko aur `4625` failed logon attempt ko represent karta hai.
+
+earliest=0 : Time window ko epoch start (`All time`) par set karta hai taaki poore ingested historical dataset ka analysis ho sake.
+
+| eval Status=if(EventCode==4624, "Successful Logon (4624)", "Failed Logon (4625)") : `eval` command ka use karke ek naya field `Status` create karta hai jo numeric EventCode `4624` ko `"Successful Logon (4624)"` aur `4625` ko `"Failed Logon (4625)"` label deta hai.
+
+| timechart count by Status : Raw log events ko pipe karke time intervals ke hisaab se har `Status` ke total events ka count calculate karta hai aur time-series chart/table banata hai.
+
+SPL Query Executed (EventCode Summary Verification)
+index=* sourcetype="WinEventLog:Security" (EventCode=4624 OR EventCode=4625) earliest=0
+| stats count by EventCode
+
+SPL Query Explanation
+index=* sourcetype="WinEventLog:Security" (EventCode=4624 OR EventCode=4625) earliest=0 : Same base filter se sabhi matching successful aur failed logon events retrieve karta hai.
+
+| stats count by EventCode : Time buckets ko hatakar poore dataset mein har unique `EventCode` (`4624` aur `4625`) ke exact total events ka count calculate karta hai aur summary table banata hai.
+
+3. Practical Observations & Output
+Total Matched Events: 2,980 events (`All time` window)[cite: 2].
+EventCode 4624 (Successful Logon): 2,980 events (daily peaks observed such as 392 events on 2026-11-12 and 324 events on 2026-11-10)[cite: 1, 2].
+EventCode 4625 (Failed Logon): 0 events[cite: 2].
