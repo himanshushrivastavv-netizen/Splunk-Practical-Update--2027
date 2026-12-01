@@ -1,0 +1,97 @@
+```markdown
+## Splunk Practical 05: Clean Table Formatting, Renaming & Sorting (`table`, `rename`, `sort`) (B5)
+
+### 1. Objective & Scope
+* **Objective:** Transform raw Windows Security logon telemetry (`EventCode=4624`) into a clean, readable, and ticket-ready table using Search Processing Language (SPL) commands (`table`, `rename`, `sort`, and `head`) to streamline SOC alert triage and incident reporting.
+* **Environment:** Splunk Enterprise (Windows Local Instance)
+* **Target Sourcetype:** `WinEventLog:Security` (Windows Security Event Telemetry)
+
+---
+
+### 2. Practical Execution: Clean Logon Table Generation
+
+#### SPL Query Executed (Ticket-Ready Logon Table)
+```spl
+index=* sourcetype="WinEventLog:Security" EventCode=4624 earliest=0
+| table _time, ComputerName, Account_Name, Logon_Type, Source_Network_Address
+| rename Account_Name as "User", Source_Network_Address as "Source IP"
+| sort - _time
+| head 50
+
+```
+
+#### SPL Query Explanation (A to Z Breakdown — Har Keyword, Symbol aur Field ka Arth)
+
+* **`index=*`** :
+* `index` : Splunk ka main data repository/bucket jahan parsed logs store hote hain.
+* `=*` : Wildcard operator (`*` = sabhi) jo Splunk ko instruct karta hai ki kisi ek index (`botsv1`) tak seemit na rehkar **sabhi available indexes** (`main`, etc.) ko search kare.
+
+
+* **`sourcetype="WinEventLog:Security"`** :
+* `sourcetype` : Data ke format aur source category ko pehchanne wala default field.
+* `"WinEventLog:Security"` : Sirf Windows Security event logs ko filter karta hai jahan authentication, logon, aur privilege events record hote hain.
+
+
+* **`EventCode=4624`** :
+* `EventCode` : Windows Event ID field jo specific security activity batata hai.
+* `4624` : Windows Security log code jo **Successful Logon** ("An account was successfully logged on") ko represent karta hai.
+
+
+* **`earliest=0`** :
+* `earliest` : Search ki starting time boundary set karne wala time modifier.
+* `0` : Unix Epoch start (`1 January 1970 00:00:00`), yani Splunk ko bolta hai ki **shuruat se lekar ab tak (`All time`)** ke saare stored events search kare.
+
+
+* **`|` (Pipe Symbol)** :
+* SPL mein data pipeline connector hai — pichli command ke output results ko agli command ke input ke roop mein pass karta hai.
+
+
+* **`table _time, ComputerName, Account_Name, Logon_Type, Source_Network_Address`** :
+* `table` : Transforming command jo raw log lines ke saare extra fields hatakar sirf specified columns ko exact usi order mein ek structured table mein dikhata hai:
+* `_time` : Event generate hone ka exact timestamp (date aur time).
+* `ComputerName` : Jis Windows host/machine par logon hua hai uska naam.
+* `Account_Name` : Logon karne wale user ya system account ka naam.
+* `Logon_Type` : Logon ka method/type batane wala numeric code (jaise `2` = Interactive/Local keyboard, `3` = Network, `5` = Service, `10` = RemoteInteractive/RDP).
+* `Source_Network_Address` : Jahan se logon request aayi hai us source machine ka IP address (local system events mein `-` dikhta hai).
+
+
+* **`rename Account_Name as "User", Source_Network_Address as "Source IP"`** :
+* `rename` : Output table ke technical field headers ka naam badalne wali command.
+* `as` : Keyword jo purane field name ko naye display label se map karta hai (`Account_Name` ko `"User"` aur `Source_Network_Address` ko `"Source IP"` banata hai; double quotes `"..."` isliye lagte hain kyunki `"Source IP"` mein space hai).
+
+
+* **`sort - _time`** :
+* `sort` : Table ki rows ko kisi specific column ke basis par arrange karne wali command.
+* `-` (Minus sign) : **Descending order** (bade se chhota / latest se purana) indicate karta hai (agar `+` ya kuch na ho toh ascending hota hai).
+* `_time` : Timestamp ke hisaab se sort karta hai taaki sabse naye logon events table mein sabse upar dikhein.
+
+
+* **`head 50`** :
+* `head` : Pipeline ke top se sirf starting rows ko rakhne aur baaki sab drop karne wali command.
+* `50` : Output table ko **top 50 most recent events** tak limit karta hai taaki result compact aur SOC ticket mein paste karne layak rahe.
+
+
+
+---
+
+### 3. Practical Observations & Output
+
+* **Total Matched Events:** 3,892 events (`All time` window).
+
+
+* **Table Output Limit:** Top 50 most recent `EventCode=4624` entries displayed in chronological descending order (latest event recorded at `2026-12-02 00:23:25.623` on host `Himanshu`).
+
+
+* **Analyst Insight (Multi-Value `Account_Name` & `Logon_Type`):**
+* **Multi-Value `User` Field:** `Account_Name` mein ek hi event ke andar do values (`HIMANSHU$` machine/subject account aur `SYSTEM` target account) ek saath appear hoti hain, jise Moderate level par `mvindex` ya `eval` se split/clean kiya jata hai.
+
+
+* **Service Logon Pattern:** Top entries mein `Logon_Type=5` (Windows Service logon) aur `Source IP=-` observe hua, jo local background service authentication ko indicate karta hai.
+
+
+
+
+
+```
+
+```
