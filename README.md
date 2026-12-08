@@ -13,6 +13,7 @@ A structured hands-on repository documenting security analysis, telemetry baseli
 | **Splunk Prac-3** | **Windows EventCode Distribution** | Frequency Distribution, Bar Chart Visualization & Triage | ✅ Completed | [View Notes](./Splunk%20Prac-3) |
 | **Splunk Prac-4** | **Successful vs Failed Logons (B4)** | Authentication Baseline, `4624` vs `4625` Comparison & Brute-Force Detection | ✅ Completed | [View Notes](./Splunk%20Prac-4) |
 | **Splunk Prac-5** | **Clean Table Formatting, Renaming & Sorting (B5)** | Ticket-Ready Tables, Field Renaming, Sorting & Multi-Value Logon Triage | ✅ Completed | [View Notes](./Splunk%20Prac-5) |
+| **Splunk Prac-6** | **Multi-Value Field Extraction & User Filtering (M1)** | Target User Extraction (`eval`, `mvindex`), Service Noise Filtering (`where`) & Clean Logon Triage | ✅ Completed | [View Notes](./Splunk%20Prac-6) |
 
 ---
 
@@ -20,7 +21,7 @@ A structured hands-on repository documenting security analysis, telemetry baseli
 - **SIEM Platform:** Splunk Enterprise (Windows Local Instance)
 - **Log Indexes:**
   - `_internal` (System Diagnostic & Access Telemetry) - Prac-1
-  - `main` (Local Windows Security Event Logs, host: Himanshu) - Prac-2, Prac-3, Prac-4, Prac-5[cite: 4]
+  - `main` (Local Windows Security Event Logs, host: Himanshu) - Prac-2, Prac-3, Prac-4, Prac-5, Prac-6[cite: 3]
 - **Analysis Approach:** Zero-download local ingestion, real-time daemon parsing, and SPL pipeline aggregation
 
 ---
