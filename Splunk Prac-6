@@ -1,0 +1,71 @@
+## Splunk Practical 06: Frequency & Rarity Analysis (`top` and `rare`) (B6)
+
+### 1. Objective & Scope
+- **Objective:** Identify the most common (`top`) and least common / unusual (`rare`) values in Windows Security event logs (`WinEventLog:Security`) using Search Processing Language (SPL) commands (`top` and `rare`) to spot normal baseline behavior versus low-frequency security events worth investigating.
+- **Environment:** Splunk Enterprise (Windows Local Instance)
+- **Target Sourcetype:** `WinEventLog:Security` (Windows Security Event Telemetry)
+
+---
+
+### 2. Practical Execution: Common vs. Unusual EventCode Detection
+
+#### SPL Queries Executed
+
+**Query A — Top 10 Most Frequent EventCodes (Common Baseline)**
+```spl
+index=* sourcetype="WinEventLog:Security"
+| top limit=10 EventCode
+Query B
+index=* sourcetype="WinEventLog:Security"
+| rare limit=10 EventCode
+SPL Query Explanation (A to Z Breakdown — Har Keyword, Symbol aur Field ka Arth)
+index=* :
+
+index : Splunk ka main data repository/bucket jahan parsed logs store hote hain.
+
+=* : Wildcard operator (* = sabhi) jo Splunk ko instruct karta hai ki kisi ek index (jaise botsv1, jo is local instance mein available nahi tha) tak seemit na rehkar sabhi available indexes ko search kare.
+
+sourcetype="WinEventLog:Security" :
+
+sourcetype : Data ke format aur source category ko pehchanne wala default field.
+
+"WinEventLog:Security" : Sirf Windows Security event logs ko filter karta hai jahan authentication, logon, audit changes, aur system security events record hote hain.
+
+| (Pipe Symbol) :
+
+SPL mein data pipeline connector hai — pichli command ke output results ko agli command ke input ke roop mein pass karta hai.
+
+top limit=10 EventCode :
+
+top : Transforming command jo specified field (EventCode) ki sabse zyada baar aane wali values ka count aur percentage (percent) calculate karke descending order mein dikhati hai.
+
+limit=10 : Output rows ko top 10 most frequent EventCode values tak limit karta hai.
+
+EventCode : Windows Security log field jo specific event ID ko darshata hai.
+
+rare limit=10 EventCode :
+
+rare : Transforming command jo top ke opposite kaam karti hai — specified field (EventCode) ki sabse kam baar aane wali values ko unke count aur percent ke saath dikhati hai.
+
+limit=10 : Output rows ko sabse kam frequency wale 10 EventCode values tak limit karta hai.
+
+EventCode : Target field jiske basis par rare/unusual security events nikle jaate hain.
+
+3. Practical Observations & Output
+Top 10 (top limit=10 EventCode) Run:
+
+Matched Events: 32,875 of 32,875 events matched (All time window in that run).
+
+Highest Frequency Event: EventCode=5379 led with 25,913 hits (86.021113%), followed by 4799 (1,007 hits, 3.342850%), 4624 (815 hits, 2.705484%), 4672 (760 hits, 2.522905%), 5061 (317), 5058 (285), 4907 (271), 4798 (215), 5059 (135), and 4688 (117).
+
+Rare 10 (rare limit=10 EventCode) Run:
+
+Matched Events: 192,810 of 196,478 events matched (All time window as newer logs accumulated on host Himanshu).
+
+Lowest Frequency Events: EventCode=4616 was rarest with 6 hits (0.003112%), followed by 4625 (8 hits, 0.004149%), 4904 and 4905 (50 hits each, 0.025932%), 4647 and 4797 (60 hits each, 0.031119%), and 1100, 4608, 4696, and 4826 (67 hits each, 0.034749%).
+
+Analyst Insight (top vs. rare in SOC Triage):
+
+High-Frequency (top) = Baseline / Noise: EventCode=5379 jaisa high-volume event aksar routine local credential reads/background activity dikhata hai; iska baseline samajhna alert fatigue kam karta hai.
+
+Low-Frequency (rare) = Worth Inspecting: Rarest events jaise 4616 (system time change), 4625 (failed logon), ya 4797 (blank password logon attempt) count mein kam hone ke bawajood security investigation ke liye high-value leads de sakte hain.
