@@ -1,0 +1,126 @@
+Splunk Practical 07 (B7) – Timechart & Spike Analysis
+
+🎯 Objective
+
+Time ke saath security events ka trend plot karna, activity spikes aur idle gaps pehchanna, aur span badal kar attack/activity timeline ko zoom-in karna.
+
+🛠️ Lab Environment
+
+Platform: Splunk Enterprise (Local Instance)
+
+Data Source Found: index=main, sourcetype="WinEventLog:Security" (292,686 events)
+
+Note: Original B7 guide query index=botsv1 sourcetype=stream:http par thi, jo is lab mein loaded nahi tha (0 events). Isliye pehle data inventory check karke practical ko actual available WinEventLog:Security logs (EventCode) par perform kiya gaya.
+
+1️⃣ Step 1: Available Indexes & Sourcetypes Check
+
+Query
+
+| tstats count where index=* by index sourcetype
+
+
+Line-by-Line / Tod-Tod Kar Explanation
+
+| (Pipe): Search ko shuru karta hai (generating command ke liye leading pipe lagta hai).
+
+tstats: Raw events scan karne ke bajay indexed metadata (tsidx files) se bahut fast summary count nikalta hai.
+
+count: Total kitne events hain uska number batata hai.
+
+where index=*: Saare searchable indexes (* = wildcard) ko include karta hai.
+
+by index sourcetype: Output ko index aur sourcetype ke combinations mein group karta hai.
+
+Result
+
+main | WinEventLog:Security | 292,686 events
+
+2️⃣ Step 2: Hourly Trend Analysis (span=1h)
+
+Query
+
+index=main sourcetype="WinEventLog:Security" earliest=0
+| timechart span=1h count by EventCode
+
+
+Line-by-Line / Tod-Tod Kar Explanation
+
+index=main: Sirf main index ke andar search karta hai.
+
+sourcetype="WinEventLog:Security": Sirf Windows Security Event Logs filter karta hai.
+
+earliest=0: All-time data (beginning se ab tak) include karta hai.
+
+| (Pipe): Pichle command se mile 292,686 events ko agle command (timechart) ko bhejta hai.
+
+timechart: Events ko time (_time x-axis) ke hisaab se group karke table aur graph banane ke liye ready karta hai.
+
+span=1h: Har 1 ghante ka time bucket banata hai (jaise 01:30:00, 02:30:00, 03:30:00).
+
+count: Har 1-ghante ke bucket mein kitne events aaye, unko ginta hai.
+
+by EventCode: Har EventCode (4624, 4672, 5379, etc.) ko alag column (table mein) aur alag series/line (chart mein) split kar deta hai.
+
+Lab Observations (2026-11-07)
+
+Idle Gaps: 02:30:00–10:30:00 aur 14:30:00–18:30:00 ke beech almost 0 events the.
+
+Active Burst (11:30–13:30):
+
+EventCode 5379 (dominant): 2,184 (11:30), 990 (12:30), 648 (13:30)
+
+EventCode 4624 (Logon): 58 (11:30), 20 (12:30), 45 (13:30)
+
+EventCode 4672 (Special Privileges): 52 (11:30), 19 (12:30), 41 (13:30)
+
+3️⃣ Step 3: Zoom-In Spike Analysis (span=5m)
+
+Query
+
+index=main sourcetype="WinEventLog:Security" earliest=0
+| timechart span=5m count by EventCode
+
+
+Line-by-Line / Tod-Tod Kar Explanation
+
+Baaki poori query same hai—sirf span=1h ki jagah span=5m lagaya gaya hai.
+
+span=5m: Har 5 minute ka bucket banata hai, jisse 1h ke andar chhupa hua exact spike time minute level par dikhta hai.
+
+Lab Observation & Splunk Warning
+
+All-time data par span=5m chalane se 13,147 time buckets bane.
+
+Splunk Visualization tab par truncation warning aayi:
+
+"These results may be truncated. Your search generated too much data for the current visualization configuration."
+
+OTHER series highlight hone se minor lines flatten dikhti hain. Isliye production/SOC mein span=5m sirf narrow time range (jaise sirf spike wale 2–3 ghante) par use karna chahiye.
+
+4️⃣ Optimization / Best-Practice Queries (Noise Kam Karne Ke Liye)
+
+A. Sirf Top 5 EventCodes (OTHER hatakar)
+
+index=main sourcetype="WinEventLog:Security" earliest=0
+| timechart span=1h limit=5 useother=f count by EventCode
+
+
+limit=5: Sirf top 5 sabse zyada volume wale EventCode columns dikhata hai.
+
+useother=f: Baaki saare chhote EventCodes ko mila kar OTHER column banana band (false) kar deta hai, taaki chart clean rahe.
+
+B. Narrow Time Window Zoom-In (No Truncation)
+
+index=main sourcetype="WinEventLog:Security" earliest="11/07/2026:11:00:00" latest="11/07/2026:14:00:00"
+| timechart span=5m count by EventCode
+
+
+earliest="11/07/2026:11:00:00": Search ko seedha 7 Nov 2026, subah 11:00 baje se start karta hai.
+
+latest="11/07/2026:14:00:00": Search ko dopahar 2:00 baje tak rok deta hai, jisse sirf 3 ghante ka sharp 5m chart bina truncation ke milta hai.
+
+🧠 Key SOC Takeaway
+
+timechart = Attack/Activity ki timeline.
+
+Bade span (1h) se pehle big picture & spike window pakdo, phir us window par earliest/latest lagakar chhote span (5m) se zoom-in karo.
